@@ -5,13 +5,12 @@ self-contained module so that a run is reproducible from (task, pe, seed).
 
 Sequence layout (all tasks are sequence-to-sequence):
     x_1 .. x_L  SEP  y_1 .. y_L  EOS
-Loss and exact-match accuracy are computed on y_1..y_L only.
+Loss includes EOS. Exact-match accuracy is computed on y_1..y_L only.
 """
 import math
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 VALUES = 10
 SEP = VALUES
@@ -40,8 +39,8 @@ COUPLED = {"swap_halves", "reverse"}
 # --------------------------------------------------------------------------
 # data
 # --------------------------------------------------------------------------
-def make_data(task, L, n, gen):
-    """Return (inp, tgt, loss_mask, y) for a batch of n sequences of length L."""
+def sample_task(task, L, n, gen):
+    """Draw the same input and output tokens for either sequence layout."""
     x = torch.randint(0, VALUES, (n, L), generator=gen)
     if task == "copy":                      # y_i = x_i              (local)
         y = x.clone()
@@ -59,7 +58,12 @@ def make_data(task, L, n, gen):
         y = torch.cat([x[:, h:], x[:, :h]], dim=1)
     else:
         raise ValueError(f"unknown task {task}")
+    return x, y
 
+
+def make_data(task, L, n, gen):
+    """Return (inp, tgt, loss_mask, y) for a batch of n sequences of length L."""
+    x, y = sample_task(task, L, n, gen)
     sep = torch.full((n, 1), SEP, dtype=torch.long)
     eos = torch.full((n, 1), EOS, dtype=torch.long)
     seq = torch.cat([x, sep, y, eos], dim=1)

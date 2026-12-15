@@ -20,7 +20,7 @@ import time
 import torch
 import torch.nn.functional as F
 
-from arlib import COUPLED, EOS, SEP, VALUES, TinyGPT
+from arlib import EOS, SEP, TinyGPT, sample_task
 
 PAD = 12
 VOCAB_P = 13
@@ -28,25 +28,8 @@ T = 41                      # fixed total tokens
 K = 21                      # fixed <SEP> position
 
 
-def labels(task, x, L):
-    if task == "copy":
-        return x.clone()
-    if task == "prefix_xor":
-        xx = x % 2
-        return torch.cumsum(xx, dim=1) % 2
-    if task == "reverse":
-        return x.flip(1)
-    if task == "sort":
-        return torch.sort(x, dim=1).values
-    if task == "swap_halves":
-        h = L // 2
-        return torch.cat([x[:, h:], x[:, :h]], dim=1)
-    raise ValueError(task)
-
-
 def make_padded(task, L, n, gen):
-    x = torch.randint(0, VALUES, (n, L), generator=gen)
-    y = labels(task, x, L)
+    x, y = sample_task(task, L, n, gen)
     pad1 = torch.full((n, K - L), PAD, dtype=torch.long)
     sep = torch.full((n, 1), SEP, dtype=torch.long)
     eos = torch.full((n, 1), EOS, dtype=torch.long)

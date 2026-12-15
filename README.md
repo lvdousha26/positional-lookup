@@ -89,20 +89,24 @@ figures/              4 张论文图（pdf/png）
 
 ```bash
 pip install -r requirements.txt
+cd code  # 脚本默认从 ../results 读取实验结果
+python check_tasks.py
 
 # 1) 注入点实验 + 逐位置分析（约 40 分钟，单进程）
-python code/run_padded.py --tasks copy --pes nope,alibi,learned,sin,qk_abs,rope --seeds 0,1
-python code/analyze_padded.py
+python run_padded.py --tasks copy --pes nope,alibi,learned,sin,qk_abs,rope --seeds 0,1
+python analyze_padded.py
 
 # 2) 边界跟随训练长度（各约 1 分钟/run）
-python code/probe_rows.py --task copy --pe sin --L_train 12
-python code/probe_multilen.py --pes sin,nope --seeds 0,1
+python probe_rows.py --task copy --pe sin --L_train 12
+python probe_multilen.py --pes sin,nope --seeds 0,1
 
 # 3) 因果检验：无 EOS 监督
-python code/probe_noeos.py --pes nope,sin,rope --seeds 0,1
+python probe_noeos.py --pes nope,sin,rope --seeds 0,1
 
 # 4) 出图与编译
-python code/plot_figs.py && cd paper && latexmk -pdf main.tex
+python plot_figs.py
+cd ../paper
+latexmk -pdf main.tex
 ```
 
 ## 硬件与环境
